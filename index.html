@@ -374,16 +374,23 @@
                 const musicBtn = document.getElementById('music-btn');
                 
                 if (bgm) {
+                    // 确保音量正常并重置到开头
+                    bgm.volume = 1.0;
+                    bgm.currentTime = 0;
+                    
                     bgm.play().then(() => {
                         // 播放成功，显示图标并添加旋转动画
                         musicBtn.style.opacity = '1';
                         musicBtn.style.pointerEvents = 'auto';
+                        musicBtn.classList.remove('paused');
                         musicBtn.classList.add('playing');
                     }).catch(error => {
-                        console.log("音频播放失败:", error);
-                        // 即使播放失败，也可以显示图标让用户手动点击播放
+                        console.log("音频自动播放被拦截，等待用户手动点击:", error);
+                        // 即使自动播放被拦截，也要显示图标让用户手动点击播放
                         musicBtn.style.opacity = '1';
                         musicBtn.style.pointerEvents = 'auto';
+                        musicBtn.classList.remove('playing');
+                        musicBtn.classList.add('paused');
                     });
                 }
                 
