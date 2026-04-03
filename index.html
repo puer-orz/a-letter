@@ -349,7 +349,26 @@
     <!-- 音频播放器 (隐藏) -->
     <audio id="bgm" src="obj_wonDkMOGw6XDiTHCmMOi_1717907285_4052_a93e_d911_3988c2c4331a6a6c7b24a1f250d27e7e.m4a" preload="auto"></audio>
 
+    <!-- 添加一个隐藏的提示，用于显示音频加载状态 -->
+    <div id="loading-tip" style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); color: white; padding: 8px 16px; border-radius: 20px; font-size: 14px; z-index: 1000;">音乐加载中，请稍候...</div>
+
     <script>
+        const loadingTip = document.getElementById('loading-tip');
+        let isAudioReady = false;
+        
+        // 监听音频缓冲事件
+        const bgmAudio = document.getElementById('bgm');
+        bgmAudio.addEventListener('canplay', function() {
+            isAudioReady = true;
+            loadingTip.style.display = 'none';
+        });
+        
+        // 如果加载出错了
+        bgmAudio.addEventListener('error', function() {
+            console.error('音频加载失败');
+            loadingTip.textContent = '音乐加载失败，请刷新重试';
+            setTimeout(() => { loadingTip.style.display = 'none'; }, 3000);
+        });
         // 监听回车键
         document.getElementById('password').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
@@ -378,20 +397,46 @@
                     bgm.volume = 1.0;
                     bgm.currentTime = 0;
                     
-                    bgm.play().then(() => {
-                        // 播放成功，显示图标并添加旋转动画
-                        musicBtn.style.opacity = '1';
-                        musicBtn.style.pointerEvents = 'auto';
-                        musicBtn.classList.remove('paused');
-                        musicBtn.classList.add('playing');
-                    }).catch(error => {
-                        console.log("音频自动播放被拦截，等待用户手动点击:", error);
-                        // 即使自动播放被拦截，也要显示图标让用户手动点击播放
-                        musicBtn.style.opacity = '1';
-                        musicBtn.style.pointerEvents = 'auto';
-                        musicBtn.classList.remove('playing');
-                        musicBtn.classList.add('paused');
-                    });
+                    // 检查音频是否已经加载到可以播放的程度
+                    if (!isAudioReady && bgm.readyState < 3) {
+                        console.log("音频仍在缓冲中，正在强制加载...");
+                        loadingTip.style.display = 'block';
+                        bgm.load(); // 强制触发加载
+                    }
+                    
+                    // 定义一个播放函数
+                    const attemptPlay = () => {
+                        loadingTip.style.display = 'none';
+                        bgm.play().then(() => {
+                            musicBtn.style.opacity = '1';
+                            musicBtn.style.pointerEvents = 'auto';
+                            musicBtn.classList.remove('paused');
+                            musicBtn.classList.add('playing');
+                        }).catch(error => {
+                            console.log("自动播放失败/被拦截:", error);
+                            musicBtn.style.opacity = '1';
+                            musicBtn.style.pointerEvents = 'auto';
+                            musicBtn.classList.remove('playing');
+                            musicBtn.classList.add('paused');
+                        });
+                    };
+
+                    // 如果已经准备好，直接播放
+                    if (isAudioReady || bgm.readyState >= 3) {
+                        attemptPlay();
+                    } else {
+                        // 否则等待加载完毕再播放
+                        bgm.addEventListener('canplay', attemptPlay, { once: true });
+                        // 设置一个超时，如果5秒还没加载完，就放弃自动播放，只显示图标
+                        setTimeout(() => {
+                            if (bgm.paused) {
+                                loadingTip.style.display = 'none';
+                                musicBtn.style.opacity = '1';
+                                musicBtn.style.pointerEvents = 'auto';
+                                musicBtn.classList.add('paused');
+                            }
+                        }, 5000);
+                    }
                 }
                 
                 // 平滑滚动到顶部
